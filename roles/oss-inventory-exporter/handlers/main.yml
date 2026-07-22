@@ -1,0 +1,11 @@
+---
+- name: handlers.yml - Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: Reload systemd
+
+- name: handlers.yml - Restart oss-inventory-exporter
+  ansible.builtin.systemd:
+    name: "{{ oss_inventory_exporter_service_name }}"
+    state: restarted
+  listen: Restart oss-inventory-exporter

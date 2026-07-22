@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+title flow Ansible-роли oss-inventory-exporter
+
+actor "Оператор / CI" as user
+participant "ansible-playbook" as playbook
+participant "role: oss-inventory-exporter" as role
+folder "oss_inventory_exporter/" as exportersrc
+folder "oss_inventory_scanner/" as scannersrc
+node "Целевой Linux-хост" as host {
+  folder "/opt/oss-inventory-exporter" as install
+  database "/var/lib/oss-inventory-exporter" as cache
+  control "systemd service" as systemd
+}
+
+user -> playbook : запустить playbook без cleanup tags
+playbook -> role : выполнить tasks роли
+role -> install : создать install directory
+role -> cache : создать cache directory
+role -> exportersrc : прочитать exporter runtime
+role -> install : скопировать oss-inventory-exporter.py
+role -> scannersrc : прочитать scanner package
+role -> install : скопировать oss_inventory_scanner package
+role -> systemd : установить unit, daemon_reload
+role -> systemd : enable/start service
+
+== Cleanup path ==
+
+user -> playbook : запустить playbook с --tags never,clean
+playbook -> role : выполнить только clean tasks
+role -> systemd : stop/disable service
+role -> systemd : удалить unit, daemon_reload
+role -> install : удалить install directory
+role -> cache : удалить cache directory
+@enduml

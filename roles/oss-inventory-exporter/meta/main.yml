@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  namespace: oss_inventory
+  role_name: oss_inventory_exporter
+  author: OSS inventory maintainers
+  description: Install OSS inventory Prometheus exporter.
+  min_ansible_version: "2.11"
+  platforms:
+    - name: EL
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+dependencies: []

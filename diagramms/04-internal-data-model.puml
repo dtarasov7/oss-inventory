@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+title OSS Inventory Internal Data Model
+
+class Row <<dataclass>> {
+  +software: str
+  +version: str
+  +binary_path: str
+  +bind_ip: str
+  +port: str
+  +connection_type: str
+  +running: str
+  +details: str
+}
+
+class ProcessInfo <<dataclass>> {
+  +pid: int
+  +exe: str
+  +comm: str
+  +cmdline: str
+}
+
+class Inventory {
+  +selected: List[str]
+  +installed: Dict[(software, version, path), details]
+  +package_softwares: Set[str]
+  +running: Dict[(software, version, path), details]
+  +rows: Set<Row>
+  +add_installed(...)
+  +add_unmanaged(...)
+  +mark_running(...)
+  +add_listener(...)
+  +output_rows(): List<Row>
+}
+
+class "Collection functions" as Collectors <<module>> {
+  +collect_packages(inv)
+  +collect_processes(inv, scan_home)
+  +collect_listeners(inv, processes, ...)
+  +collect_filesystem(inv, selected, scan_home)
+  +opsys_row(): Row
+}
+
+class "Formatting functions" as Formatting <<module>> {
+  +header_line(): str
+  +row_to_line(row, ...)
+  +collect_inventory_rows(...): List<Row>
+  +collect_inventory_lines(...): List[str>
+}
+
+Collectors --> Inventory : updates state
+Collectors --> ProcessInfo : reads and identifies
+Collectors --> Row : creates opsys/listener rows
+Inventory *-- Row : owns deduplicated rows
+Formatting --> Inventory : receives output_rows()
+Formatting --> Row : serializes CSV rows
+@enduml

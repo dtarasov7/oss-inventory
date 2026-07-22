@@ -1,0 +1,51 @@
+---
+- name: verify.yml - Verify oss-inventory-exporter role
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: verify.yml - Check oss-inventory-exporter service state
+      ansible.builtin.systemd:
+        name: oss-inventory-exporter
+      register: oss_inventory_exporter_molecule_service
+
+    - name: verify.yml - Validate oss-inventory-exporter service is running
+      ansible.builtin.assert:
+        that:
+          - oss_inventory_exporter_molecule_service.status.ActiveState == 'active'
+
+    - name: verify.yml - Check oss-inventory-exporter health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:19118/health
+        return_content: true
+      register: oss_inventory_exporter_molecule_health
+      retries: 10
+      delay: 2
+      until: oss_inventory_exporter_molecule_health.status == 200
+
+    - name: verify.yml - Check oss-inventory-exporter metrics endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:19118/metrics
+        return_content: true
+      register: oss_inventory_exporter_molecule_metrics
+      retries: 10
+      delay: 2
+      until: oss_inventory_exporter_molecule_metrics.status == 200
+
+    - name: verify.yml - Validate metrics content
+      ansible.builtin.assert:
+        that:
+          - "'oss_inventory_scan_success' in oss_inventory_exporter_molecule_metrics.content"
+          - "'oss_version' in oss_inventory_exporter_molecule_metrics.content"
+
+    - name: verify.yml - Check oss-inventory-exporter cache directory
+      ansible.builtin.stat:
+        path: /var/lib/oss-inventory-exporter
+      register: oss_inventory_exporter_molecule_cache_dir
+
+    - name: verify.yml - Validate oss-inventory-exporter cache directory mode
+      ansible.builtin.assert:
+        that:
+          - oss_inventory_exporter_molecule_cache_dir.stat.exists
+          - oss_inventory_exporter_molecule_cache_dir.stat.isdir
+          - oss_inventory_exporter_molecule_cache_dir.stat.mode == '0700'

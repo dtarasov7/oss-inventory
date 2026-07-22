@@ -1,0 +1,60 @@
+[Unit]
+Description=OSS Inventory Prometheus Exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ oss_inventory_exporter_service_user }}
+Group={{ oss_inventory_exporter_service_group }}
+WorkingDirectory={{ oss_inventory_exporter_install_dir }}
+UMask=0077
+ExecStart={{ oss_inventory_exporter_python }} {{ oss_inventory_exporter_script_path }} \
+  --bind-ip {{ oss_inventory_exporter_bind_ip | quote }} \
+  --port {{ oss_inventory_exporter_port | int }} \
+  --scheme {{ oss_inventory_exporter_scheme | quote }} \
+  --scan-interval {{ oss_inventory_exporter_scan_interval | int }} \
+  --cache-csv {{ oss_inventory_exporter_cache_csv_path | quote }} \
+  --cache-prom {{ oss_inventory_exporter_cache_prom_path | quote }} \
+  --state-json {{ oss_inventory_exporter_state_json_path | quote }} \
+  --metric-name {{ oss_inventory_exporter_metric_name | quote }} \
+  --short-metric-name {{ oss_inventory_exporter_short_metric_name | quote }} \
+  --is {{ oss_inventory_exporter_is | quote }} \
+  --env {{ oss_inventory_exporter_env | quote }} \
+  --group {{ oss_inventory_exporter_group | quote }} \
+  --nodename {{ oss_inventory_exporter_nodename | quote }} \
+  --log-level {{ oss_inventory_exporter_log_level | quote }}{% if oss_inventory_exporter_scheme == 'https' %} \
+  --tls-cert-file {{ oss_inventory_exporter_tls_cert_file | quote }} \
+  --tls-key-file {{ oss_inventory_exporter_tls_key_file | quote }}{% endif %}{% if oss_inventory_exporter_skip_containers %} \
+  --skip-containers{% endif %}{% if oss_inventory_exporter_skip_filesystem %} \
+  --no-filesystem-scan{% endif %}{% if oss_inventory_exporter_skip_port %} \
+  --skip-port{% endif %}{% if oss_inventory_exporter_scan_home %} \
+  --scan-home{% endif %}{% if oss_inventory_exporter_software | length > 0 %} \
+  --software {{ oss_inventory_exporter_software | join(',') | quote }}{% endif %}{% for arg in oss_inventory_exporter_extra_args %} \
+  {{ arg | quote }}{% endfor %}
+Restart=on-failure
+RestartSec=10s
+{% if oss_inventory_exporter_systemd_hardening | bool %}
+CapabilityBoundingSet={{ oss_inventory_exporter_systemd_capability_bounding_set | join(' ') }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+RestrictRealtime=true
+{% for path in oss_inventory_exporter_systemd_read_write_paths %}
+ReadWritePaths={{ path }}
+{% endfor %}
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

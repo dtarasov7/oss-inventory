@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+title Prometheus Export Pipeline
+
+start
+:Choose export mode;
+if (CSV textfile converter?) then (yes)
+  :Parse converter arguments;
+  :Resolve CSV directory and output path;
+  :Find *.csv files;
+else (exporter)
+  :Receive CSV from oss_inventory engine;
+  :Write latest CSV cache;
+  :Use one cache CSV as input;
+endif
+:Validate metric names;
+
+repeat
+  :Open CSV with DictReader;
+  :Find scandate column;
+  :Map CSV headers to Prometheus labels;
+  :Convert scandate to Unix epoch;
+  :Build full samples;
+  :Build short samples without\nbinpath, bindip, details, port, tls;
+repeat while (more CSV files?) is (yes)
+
+:Deduplicate by labels,\nkeeping newest timestamp;
+:Render oss_version_and_port family;
+:Render oss_version family;
+if (exporter?) then (yes)
+  :Write .prom cache;
+  :Append exporter self-metrics\non /metrics response;
+else (converter)
+  :Write .prom textfile;
+endif
+stop
+@enduml

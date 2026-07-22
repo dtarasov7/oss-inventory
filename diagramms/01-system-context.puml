@@ -1,0 +1,55 @@
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+title OSS Inventory System Context
+
+actor "Operator / Scheduler" as operator
+
+node "Ansible Control Node" as control {
+  component "ansible-playbook" as playbook
+  component "oss-inventory role" as role
+  component "oss-inventory-exporter role" as exporterrole
+  folder "output/*.csv" as csv
+  component "oss_csv_to_prom.py" as converter
+  artifact "*.prom textfile" as promfile
+}
+
+node "Target Linux Host" as target {
+  component "collect_oss_version module" as module
+  component "oss_inventory engine" as engine
+  component "oss-inventory-exporter.py" as exporter
+  folder "Exporter disk cache\nCSV + .prom" as exportercache
+  database "Package manager\n(dpkg, rpm, apk, pacman)" as packages
+  component "/proc process view" as proc
+  component "Listening sockets\n(ss, /proc/net)" as sockets
+  component "Docker runtime" as docker
+  folder "Filesystem scan roots" as fs
+}
+
+component "node_exporter\ntextfile collector" as nodeexp
+cloud "Prometheus" as prometheus
+
+operator --> playbook : runs inventory job
+playbook --> role : loads role
+playbook --> exporterrole : installs exporter service
+role --> module : executes module on hosts
+exporterrole --> exporter : installs systemd service\nand runtime files
+module --> engine : collect_inventory_lines()
+exporter --> engine : periodic collect_inventory_lines()
+engine --> packages : reads installed packages
+engine --> proc : reads process metadata
+engine --> sockets : maps ports to PIDs
+engine --> docker : resolves published containers
+engine --> fs : discovers unmanaged binaries
+engine --> module : CSV lines
+engine --> exporter : CSV lines
+module --> role : stdout, lines, scan_time
+role --> csv : saves one CSV per host
+converter --> csv : reads inventory CSV
+converter --> promfile : writes metrics textfile
+exporter --> exportercache : writes latest CSV and .prom
+exporter --> prometheus : exposes /metrics\ninventory + self-metrics
+nodeexp --> promfile : exposes textfile metrics
+prometheus --> nodeexp : scrapes
+prometheus --> exporter : scrapes HTTP/HTTPS
+@enduml

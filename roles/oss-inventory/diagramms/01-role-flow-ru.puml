@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+title flow Ansible-роли oss-inventory
+
+actor "Оператор / CI" as user
+participant "ansible-playbook" as playbook
+participant "role: oss-inventory" as role
+participant "collect_oss_version module" as module
+participant "vendored scanner\nmodule_utils/oss_inventory.py" as scanner
+participant "Целевой Linux-хост" as host
+database "Control node\noutput/*.csv" as csv
+participant "oss_csv_to_prom.py" as converter
+artifact "Prometheus textfile" as prom
+
+user -> playbook : запустить collection playbook
+playbook -> role : выполнить tasks роли
+role -> module : запустить custom module на target
+module -> scanner : collect_inventory_lines(...)
+scanner -> host : проверить packages, processes,\nports, containers, filesystem
+host --> scanner : host evidence
+scanner --> module : CSV lines
+module --> role : stdout, lines, scan_time
+role -> csv : сохранить <inventory_hostname>.csv\nна control node
+converter -> csv : прочитать CSV directory
+converter -> prom : записать oss_version* metrics
+@enduml

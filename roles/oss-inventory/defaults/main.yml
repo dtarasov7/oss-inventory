@@ -1,0 +1,33 @@
+---
+# Каталог на control node, куда роль сохраняет CSV-файлы.
+oss_inventory_output_dir: "{{ playbook_dir }}/output"
+
+# Не собирать информацию о приложениях, обнаруженных в контейнерах.
+oss_inventory_skip_containers: false
+
+# Не выполнять поиск бинарников сканированием файловой системы.
+oss_inventory_skip_filesystem: false
+
+# Не собирать прослушиваемые порты.
+oss_inventory_skip_port: false
+
+# Учитывать пути из /home при анализе процессов и файловой системы.
+oss_inventory_scan_home: false
+
+# Не добавлять строку заголовка в CSV.
+oss_inventory_no_headers: false
+
+# Значение для CSV-поля informsys.
+oss_inventory_is: nd
+
+# Значение для CSV-поля env.
+oss_inventory_env: nd
+
+# Значение для CSV-поля group.
+oss_inventory_group: nd
+
+# Список приложений для сбора. Пустой список означает список по умолчанию.
+oss_inventory_software: []
+
+# Удалять каталог CSV-вывода при явном запуске clean tag.
+oss_inventory_clean_output_dir: false

@@ -1,0 +1,74 @@
+---
+- name: ssl.yml - Ensure TLS certificate directory exists
+  ansible.builtin.file:
+    path: "{{ oss_inventory_exporter_tls_cert_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: oss_inventory_exporter_tls_cert_src | length > 0
+
+- name: ssl.yml - Ensure TLS private key directory exists
+  ansible.builtin.file:
+    path: "{{ oss_inventory_exporter_tls_key_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: oss_inventory_exporter_tls_key_src | length > 0
+
+- name: ssl.yml - Copy TLS certificate from inventory source
+  ansible.builtin.copy:
+    src: "{{ oss_inventory_exporter_tls_cert_src }}"
+    dest: "{{ oss_inventory_exporter_tls_cert_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: oss_inventory_exporter_tls_cert_src | length > 0
+  notify: Restart oss-inventory-exporter
+
+- name: ssl.yml - Copy TLS private key from inventory source
+  ansible.builtin.copy:
+    src: "{{ oss_inventory_exporter_tls_key_src }}"
+    dest: "{{ oss_inventory_exporter_tls_key_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: oss_inventory_exporter_tls_key_src | length > 0
+  notify: Restart oss-inventory-exporter
+
+- name: ssl.yml - Ensure TLS CA directory exists
+  ansible.builtin.file:
+    path: "{{ oss_inventory_exporter_tls_ca_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: oss_inventory_exporter_tls_ca_src | length > 0
+
+- name: ssl.yml - Copy TLS CA files from inventory sources
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ oss_inventory_exporter_tls_ca_dir }}/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ oss_inventory_exporter_tls_ca_src }}"
+  when: oss_inventory_exporter_tls_ca_src | length > 0
+
+- name: ssl.yml - Check TLS certificate file
+  ansible.builtin.stat:
+    path: "{{ oss_inventory_exporter_tls_cert_file }}"
+  register: oss_inventory_exporter_tls_cert_stat
+
+- name: ssl.yml - Check TLS private key file
+  ansible.builtin.stat:
+    path: "{{ oss_inventory_exporter_tls_key_file }}"
+  register: oss_inventory_exporter_tls_key_stat
+
+- name: ssl.yml - Validate TLS files
+  ansible.builtin.assert:
+    that:
+      - oss_inventory_exporter_tls_cert_stat.stat.exists
+      - oss_inventory_exporter_tls_key_stat.stat.exists
+    fail_msg: "HTTPS mode requires readable TLS certificate and key files"

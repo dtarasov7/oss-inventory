@@ -1,0 +1,32 @@
+---
+- name: verify.yml - Verify oss-inventory role
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    oss_inventory_molecule_output_dir: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/oss-inventory-output"
+    oss_inventory_molecule_csv_file: "{{ oss_inventory_molecule_output_dir }}/oss-inventory-redos-736.csv"
+
+  tasks:
+    - name: verify.yml - Check generated CSV file
+      ansible.builtin.stat:
+        path: "{{ oss_inventory_molecule_csv_file }}"
+      register: oss_inventory_molecule_csv_stat
+
+    - name: verify.yml - Validate generated CSV file exists
+      ansible.builtin.assert:
+        that:
+          - oss_inventory_molecule_csv_stat.stat.exists
+          - oss_inventory_molecule_csv_stat.stat.size | int > 0
+
+    - name: verify.yml - Read generated CSV file
+      ansible.builtin.slurp:
+        src: "{{ oss_inventory_molecule_csv_file }}"
+      register: oss_inventory_molecule_csv_content
+
+    - name: verify.yml - Validate generated CSV content
+      ansible.builtin.assert:
+        that:
+          - "'nodename;os;appname;version;binpath;informsys;env;group;bindip;port;tls;run;details;scandate' in (oss_inventory_molecule_csv_content.content | b64decode)"
+          - "'oss-inventory-redos-736;' in (oss_inventory_molecule_csv_content.content | b64decode)"
+          - "';molecule;test;default;' in (oss_inventory_molecule_csv_content.content | b64decode)"

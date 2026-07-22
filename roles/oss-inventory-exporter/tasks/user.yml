@@ -1,0 +1,5 @@
+---
+- name: user.yml - Use root account for oss-inventory-exporter service
+  ansible.builtin.debug:
+    msg: "oss-inventory-exporter service uses the existing root user and group"
+  changed_when: false

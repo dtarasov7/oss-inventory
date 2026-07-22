@@ -1,0 +1,29 @@
+@startuml
+skinparam shadowing false
+title Ansible Role Execution Flow
+
+actor "Operator / CI" as user
+participant "ansible-playbook" as playbook
+participant "oss-inventory role" as role
+participant "Control node filesystem" as controlfs
+participant "collect_oss_version module" as module
+participant "oss_inventory engine" as engine
+participant "Target Linux host" as host
+
+user -> playbook : start playbook
+playbook -> role : run role tasks
+role -> controlfs : ensure output directory\n(delegate_to localhost)
+
+loop each inventory host
+  role -> module : execute collect_oss_version\nwith role variables
+  module -> engine : current_scan_time()
+  module -> engine : collect_inventory_lines(...)
+  engine -> host : inspect packages, processes,\nports, containers, filesystem
+  host --> engine : raw host evidence
+  engine --> module : semicolon-separated lines
+  module --> role : stdout, lines, scan_time,\nchanged=false
+  role -> controlfs : write <inventory_hostname>.csv\n(delegate_to localhost)
+end
+
+playbook --> user : completed inventory run
+@enduml

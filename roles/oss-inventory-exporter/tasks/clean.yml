@@ -1,0 +1,29 @@
+---
+- name: clean.yml - Stop and disable oss-inventory-exporter service
+  ansible.builtin.systemd:
+    name: "{{ oss_inventory_exporter_service_name }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: clean.yml - Remove oss-inventory-exporter systemd unit
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ oss_inventory_exporter_service_name }}.service"
+    state: absent
+
+- name: clean.yml - Reload systemd after oss-inventory-exporter removal
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: clean.yml - Remove oss-inventory-exporter install directory
+  ansible.builtin.file:
+    path: "{{ oss_inventory_exporter_install_dir }}"
+    state: absent
+
+- name: clean.yml - Remove oss-inventory-exporter cache directory
+  ansible.builtin.file:
+    path: "{{ oss_inventory_exporter_cache_dir }}"
+    state: absent
+
+- name: clean.yml - End play after oss-inventory-exporter cleanup
+  ansible.builtin.meta: end_play

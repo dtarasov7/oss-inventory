@@ -1,0 +1,7 @@
+---
+- name: Install OSS inventory exporter
+  hosts: all
+  gather_facts: false
+
+  roles:
+    - role: oss-inventory-exporter

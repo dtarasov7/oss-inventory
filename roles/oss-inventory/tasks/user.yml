@@ -1,0 +1,5 @@
+---
+- name: user.yml - Skip system user management for oss-inventory collection role
+  ansible.builtin.debug:
+    msg: "oss-inventory collection role does not create target users"
+  changed_when: false

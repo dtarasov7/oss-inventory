@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+title oss-inventory-exporter runtime
+
+actor "Prometheus" as prometheus
+participant "oss-inventory-exporter.py" as exporter
+participant "Scheduler thread" as scheduler
+participant "oss-inventory-scanner" as scanner
+participant "Prometheus renderer" as renderer
+database "Disk cache\nCSV + .prom" as cache
+database "Change state\nstate.json" as state
+collections "In-memory metrics cache" as mem
+
+exporter -> cache : load existing .prom if present
+exporter -> state : load previous snapshot\nand last-change records
+exporter -> scanner : collect_inventory_lines(...)
+scanner --> exporter : CSV lines
+exporter -> cache : write CSV atomically
+exporter -> renderer : render oss_version* metrics
+renderer --> exporter : Prometheus text
+exporter -> cache : write .prom atomically
+exporter -> exporter : build fingerprints\nand update last-change records
+exporter -> state : write state.json
+exporter -> mem : update inventory, fingerprint,\nlast-change, host, and scan metrics
+exporter -> scheduler : start periodic scan loop
+
+prometheus -> exporter : GET /metrics
+exporter -> mem : read latest inventory metrics
+exporter -> exporter : append host/fingerprint/last-change\nand self-metrics
+exporter --> prometheus : text/plain; version=0.0.4
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+skinparam shadowing false
+title oss-inventory-scanner pipeline
+
+actor "CLI / Exporter / Ansible module" as caller
+participant "oss_inventory.py" as scanner
+database "Package manager\nrpm/dpkg/apk/pacman" as packages
+participant "/proc processes" as proc
+participant "Listening sockets\nss, /proc/net" as sockets
+participant "Container runtime" as containers
+collections "Filesystem roots" as fs
+
+caller -> scanner : collect_inventory_lines(...)
+scanner -> packages : collect installed packages
+scanner -> proc : inspect process metadata
+scanner -> sockets : map ports to processes
+scanner -> containers : resolve containerized apps
+scanner -> fs : find unmanaged binaries
+scanner -> scanner : add synthetic opsys row
+scanner --> caller : CSV header and rows
+@enduml

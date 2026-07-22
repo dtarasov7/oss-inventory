@@ -1,0 +1,41 @@
+@startuml
+skinparam shadowing false
+title Runtime OSS Inventory Exporter
+
+actor "Prometheus" as prometheus
+participant "oss-inventory-exporter.py" as exporter
+participant "Поток scheduler" as scheduler
+participant "движок oss_inventory" as engine
+participant "helpers oss_csv_to_prom" as promhelpers
+database "Дисковый кеш\nCSV + .prom" as cache
+database "Состояние изменений\nstate.json" as state
+collections "Внутренний кеш метрик" as mem
+
+== Запуск ==
+exporter -> cache : загрузить существующий .prom, если есть
+exporter -> state : загрузить прошлый snapshot\nи last-change records
+exporter -> engine : collect_inventory_lines(...)
+engine --> exporter : CSV-строки
+exporter -> cache : атомарно записать CSV
+exporter -> promhelpers : сформировать oss_version_and_port\nи oss_version
+promhelpers --> exporter : Prometheus text
+exporter -> cache : атомарно записать .prom
+exporter -> exporter : построить fingerprints\nи обновить last-change records
+exporter -> state : записать state.json
+exporter -> mem : обновить inventory, host,\nfingerprint, last-change и scan metrics
+exporter -> scheduler : запустить периодический цикл
+
+== Периодическое сканирование ==
+scheduler -> exporter : сканировать каждые --scan-interval
+exporter -> engine : collect_inventory_lines(...)
+engine --> exporter : CSV-строки
+exporter -> cache : обновить дисковый кеш
+exporter -> state : обновить state и last-change records
+exporter -> mem : обновить внутренний кеш
+
+== Scrape ==
+prometheus -> exporter : GET /metrics
+exporter -> mem : прочитать метрики инвентаризации
+exporter -> exporter : добавить host/fingerprint/last-change\nи oss_inventory_* self-metrics
+exporter --> prometheus : text/plain; version=0.0.4
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+title Pipeline экспорта в Prometheus
+
+start
+:Выбрать режим экспорта;
+if (CSV textfile converter?) then (да)
+  :Разобрать аргументы конвертера;
+  :Определить каталог CSV и путь вывода;
+  :Найти файлы *.csv;
+else (exporter)
+  :Получить CSV от движка oss_inventory;
+  :Записать последний CSV-кеш;
+  :Использовать один CSV-кеш как вход;
+endif
+:Проверить имена метрик;
+
+repeat
+  :Открыть CSV через DictReader;
+  :Найти колонку scandate;
+  :Сопоставить CSV-заголовки с labels Prometheus;
+  :Преобразовать scandate в Unix epoch;
+  :Собрать полные samples;
+  :Собрать короткие samples без\nbinpath, bindip, details, port, tls;
+repeat while (остались CSV-файлы?) is (да)
+
+:Дедуплицировать по labels,\nоставляя самый новый timestamp;
+:Сформировать семейство oss_version_and_port;
+:Сформировать семейство oss_version;
+if (exporter?) then (да)
+  :Записать .prom-кеш;
+  :Добавить self-metrics экспортера\nв ответ /metrics;
+else (converter)
+  :Записать .prom textfile;
+endif
+stop
+@enduml

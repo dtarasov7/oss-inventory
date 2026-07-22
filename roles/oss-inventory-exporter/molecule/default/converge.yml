@@ -1,0 +1,20 @@
+---
+- name: converge.yml - Converge oss-inventory-exporter role
+  hosts: all
+  gather_facts: false
+
+  vars:
+    oss_inventory_exporter_bind_ip: "127.0.0.1"
+    oss_inventory_exporter_port: 19118
+    oss_inventory_exporter_scan_interval: 86400
+    oss_inventory_exporter_skip_containers: true
+    oss_inventory_exporter_skip_filesystem: true
+    oss_inventory_exporter_skip_port: true
+    oss_inventory_exporter_is: molecule
+    oss_inventory_exporter_env: test
+    oss_inventory_exporter_group: default
+    oss_inventory_exporter_software:
+      - python
+
+  roles:
+    - role: oss-inventory-exporter

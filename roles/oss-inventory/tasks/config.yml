@@ -1,0 +1,25 @@
+---
+- name: config.yml - Collect OSS inventory
+  collect_oss_version:
+    skip_containers: "{{ oss_inventory_skip_containers }}"
+    skip_filesystem: "{{ oss_inventory_skip_filesystem }}"
+    skip_port: "{{ oss_inventory_skip_port }}"
+    scan_home: "{{ oss_inventory_scan_home }}"
+    no_headers: "{{ oss_inventory_no_headers }}"
+    is: "{{ oss_inventory_is }}"
+    env: "{{ oss_inventory_env }}"
+    group: "{{ oss_inventory_group }}"
+    nodename: "{{ inventory_hostname }}"
+    software: "{{ oss_inventory_software }}"
+  register: oss_inventory_collect_result
+  tags:
+    - oss-inventory-collect
+
+- name: config.yml - Save OSS inventory CSV
+  ansible.builtin.copy:
+    content: "{{ oss_inventory_collect_result.stdout ~ '\n' }}"
+    dest: "{{ oss_inventory_output_dir }}/{{ inventory_hostname }}.csv"
+    mode: "0644"
+  delegate_to: localhost
+  tags:
+    - oss-inventory-save

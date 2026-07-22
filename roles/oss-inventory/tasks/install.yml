@@ -1,0 +1,32 @@
+---
+- name: install.yml - Ensure OSS inventory output directory exists
+  ansible.builtin.file:
+    path: "{{ oss_inventory_output_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  run_once: true
+  tags:
+    - oss-inventory-output
+
+- name: install.yml - Check bundled collect_oss_version module
+  ansible.builtin.stat:
+    path: "{{ role_path }}/library/collect_oss_version.py"
+  register: oss_inventory_module_stat
+  delegate_to: localhost
+  run_once: true
+
+- name: install.yml - Check bundled module_utils scanner copy
+  ansible.builtin.stat:
+    path: "{{ role_path }}/module_utils/oss_inventory.py"
+  register: oss_inventory_module_utils_stat
+  delegate_to: localhost
+  run_once: true
+
+- name: install.yml - Validate bundled Ansible module files
+  ansible.builtin.assert:
+    that:
+      - oss_inventory_module_stat.stat.exists
+      - oss_inventory_module_utils_stat.stat.exists
+    fail_msg: "oss-inventory role module files are missing"
+  run_once: true

@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  namespace: oss_inventory
+  role_name: oss_inventory
+  author: OSS inventory maintainers
+  description: Collect OSS inventory and save one CSV file per host.
+  min_ansible_version: "2.11"
+  platforms:
+    - name: EL
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+dependencies: []

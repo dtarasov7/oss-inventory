@@ -1,0 +1,40 @@
+---
+- name: pre-req.yml - Gather minimal target facts
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - min
+
+- name: pre-req.yml - Validate oss-inventory-exporter role settings
+  ansible.builtin.assert:
+    that:
+      - oss_inventory_exporter_scheme in ['http', 'https']
+      - oss_inventory_exporter_port | int >= 1
+      - oss_inventory_exporter_port | int <= 65535
+      - oss_inventory_exporter_scan_interval | int >= 1
+      - oss_inventory_exporter_service_user == 'root'
+      - oss_inventory_exporter_service_group == 'root'
+      - oss_inventory_exporter_systemd_capability_bounding_set is sequence
+      - oss_inventory_exporter_systemd_capability_bounding_set is not string
+      - oss_inventory_exporter_systemd_read_write_paths is sequence
+      - oss_inventory_exporter_systemd_read_write_paths is not string
+      - oss_inventory_exporter_tls_ca_src is sequence
+      - oss_inventory_exporter_tls_ca_src is not string
+      - oss_inventory_exporter_scheme == 'http' or oss_inventory_exporter_tls_cert_file | length > 0
+      - oss_inventory_exporter_scheme == 'http' or oss_inventory_exporter_tls_key_file | length > 0
+      - (not (oss_inventory_exporter_systemd_hardening | bool)) or oss_inventory_exporter_port | int >= 1024 or 'CAP_NET_BIND_SERVICE' in oss_inventory_exporter_systemd_capability_bounding_set
+      - ansible_system == 'Linux'
+      - ansible_os_family in ['RedHat', 'Debian'] or ansible_distribution | lower in ['redos', 'red os'] or 'red' in (ansible_distribution | lower) or ansible_distribution_file_variety | default('') | lower in ['redhat', 'debian']
+      - ansible_python.version.major | int >= 3
+    fail_msg: "Invalid oss-inventory-exporter settings"
+
+- name: pre-req.yml - Check systemd runtime directory
+  ansible.builtin.stat:
+    path: /run/systemd/system
+  register: oss_inventory_exporter_systemd_runtime
+
+- name: pre-req.yml - Validate systemd is available
+  ansible.builtin.assert:
+    that:
+      - oss_inventory_exporter_systemd_runtime.stat.exists
+    fail_msg: "oss-inventory-exporter role requires systemd on the target host"

@@ -1,0 +1,11 @@
+---
+- name: Collect OSS inventory on localhost
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    oss_inventory_output_dir: "{{ playbook_dir }}/output"
+
+  roles:
+    - role: oss-inventory

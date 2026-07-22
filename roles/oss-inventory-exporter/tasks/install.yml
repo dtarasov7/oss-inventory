@@ -1,0 +1,58 @@
+---
+- name: install.yml - Ensure oss-inventory-exporter directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ oss_inventory_exporter_install_dir }}"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ oss_inventory_exporter_install_dir }}/oss_inventory_scanner"
+      owner: root
+      group: root
+      mode: "0755"
+    - path: "{{ oss_inventory_exporter_cache_dir }}"
+      owner: root
+      group: root
+      mode: "{{ oss_inventory_exporter_cache_dir_mode }}"
+
+- name: install.yml - Install oss-inventory-exporter script
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../oss_inventory_exporter/oss-inventory-exporter.py"
+    dest: "{{ oss_inventory_exporter_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart oss-inventory-exporter
+
+- name: install.yml - Install oss-inventory-scanner runtime package
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ oss_inventory_exporter_install_dir }}/oss_inventory_scanner/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - src: "{{ role_path }}/../../oss_inventory_scanner/__init__.py"
+      dest: "__init__.py"
+    - src: "{{ role_path }}/../../oss_inventory_scanner/oss_inventory.py"
+      dest: "oss_inventory.py"
+    - src: "{{ role_path }}/../../oss_inventory_scanner/prometheus.py"
+      dest: "prometheus.py"
+  notify: Restart oss-inventory-exporter
+
+- name: install.yml - Check installed exporter script
+  ansible.builtin.stat:
+    path: "{{ oss_inventory_exporter_script_path }}"
+  register: oss_inventory_exporter_script_stat
+
+- name: install.yml - Validate installed exporter script
+  ansible.builtin.assert:
+    that:
+      - oss_inventory_exporter_script_stat.stat.exists
+      - oss_inventory_exporter_script_stat.stat.executable
+    fail_msg: "oss-inventory-exporter script was not installed correctly"

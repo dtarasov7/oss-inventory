@@ -1,0 +1,55 @@
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+title Контекст системы OSS Inventory
+
+actor "Оператор / Планировщик" as operator
+
+node "Control node Ansible" as control {
+  component "ansible-playbook" as playbook
+  component "роль oss-inventory" as role
+  component "роль oss-inventory-exporter" as exporterrole
+  folder "output/*.csv" as csv
+  component "oss_csv_to_prom.py" as converter
+  artifact "*.prom textfile" as promfile
+}
+
+node "Целевой Linux-хост" as target {
+  component "модуль collect_oss_version" as module
+  component "движок oss_inventory" as engine
+  component "oss-inventory-exporter.py" as exporter
+  folder "Дисковый кеш экспортера\nCSV + .prom" as exportercache
+  database "Пакетный менеджер\n(dpkg, rpm, apk, pacman)" as packages
+  component "Процессы в /proc" as proc
+  component "Прослушиваемые сокеты\n(ss, /proc/net)" as sockets
+  component "Docker runtime" as docker
+  folder "Корни сканирования ФС" as fs
+}
+
+component "node_exporter\ntextfile collector" as nodeexp
+cloud "Prometheus" as prometheus
+
+operator --> playbook : запускает сбор
+playbook --> role : подключает роль
+playbook --> exporterrole : устанавливает exporter service
+role --> module : выполняет модуль на хостах
+exporterrole --> exporter : устанавливает systemd service\nи runtime-файлы
+module --> engine : collect_inventory_lines()
+exporter --> engine : периодический collect_inventory_lines()
+engine --> packages : читает установленные пакеты
+engine --> proc : читает метаданные процессов
+engine --> sockets : связывает порты с PID
+engine --> docker : определяет опубликованные контейнеры
+engine --> fs : ищет непакетные бинарники
+engine --> module : CSV-строки
+engine --> exporter : CSV-строки
+module --> role : stdout, lines, scan_time
+role --> csv : сохраняет CSV по одному на хост
+converter --> csv : читает CSV инвентаризации
+converter --> promfile : пишет textfile-метрики
+exporter --> exportercache : пишет последние CSV и .prom
+exporter --> prometheus : публикует /metrics\nинвентаризация + self-metrics
+nodeexp --> promfile : публикует textfile-метрики
+prometheus --> nodeexp : собирает метрики
+prometheus --> exporter : собирает HTTP/HTTPS
+@enduml

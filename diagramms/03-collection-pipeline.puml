@@ -1,0 +1,41 @@
+@startuml
+skinparam shadowing false
+title Inventory Collection Pipeline
+
+start
+:Build selected software list\nfrom arguments or DEFAULT_SOFTWARE;
+:Create Inventory state;
+:collect_packages();
+note right
+Reads dpkg-query, rpm,
+apk, or pacman output.
+end note
+:collect_processes();
+note right
+Reads /proc first and falls
+back to ps aux.
+end note
+
+if (skip_port?) then (yes)
+else (no)
+  :collect_listeners();
+  note right
+  Uses ss first, then
+  /proc/net fallback.
+  end note
+endif
+
+if (skip_filesystem?) then (yes)
+else (no)
+  :collect_filesystem();
+  note right
+  Uses locate/find-style
+  discovery over scan roots.
+  end note
+endif
+
+:Add synthetic opsys row;
+:Merge, deduplicate, and sort\nInventory.output_rows();
+:Format rows with nodename, os,\ninformsys, env, group, scandate;
+stop
+@enduml

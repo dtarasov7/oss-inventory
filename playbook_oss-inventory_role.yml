@@ -1,0 +1,7 @@
+---
+- name: Collect OSS inventory with role
+  hosts: all
+  gather_facts: false
+
+  roles:
+    - role: oss-inventory

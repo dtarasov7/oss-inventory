@@ -1,0 +1,5 @@
+---
+- name: ssl.yml - Skip TLS tasks for oss-inventory collection role
+  ansible.builtin.debug:
+    msg: "oss-inventory role does not manage TLS"
+  changed_when: false

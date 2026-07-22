@@ -1,0 +1,11 @@
+---
+- name: clean.yml - Remove OSS inventory output directory
+  ansible.builtin.file:
+    path: "{{ oss_inventory_output_dir }}"
+    state: absent
+  delegate_to: localhost
+  run_once: true
+  when: oss_inventory_clean_output_dir | bool
+
+- name: clean.yml - End play after oss-inventory cleanup
+  ansible.builtin.meta: end_play

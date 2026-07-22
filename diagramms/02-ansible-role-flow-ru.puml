@@ -1,0 +1,29 @@
+@startuml
+skinparam shadowing false
+title Поток выполнения роли Ansible
+
+actor "Оператор / CI" as user
+participant "ansible-playbook" as playbook
+participant "роль oss-inventory" as role
+participant "Файловая система control node" as controlfs
+participant "модуль collect_oss_version" as module
+participant "движок oss_inventory" as engine
+participant "Целевой Linux-хост" as host
+
+user -> playbook : запускает playbook
+playbook -> role : выполняет задачи роли
+role -> controlfs : создает каталог вывода\n(delegate_to localhost)
+
+loop каждый host из inventory
+  role -> module : выполняет collect_oss_version\nс переменными роли
+  module -> engine : current_scan_time()
+  module -> engine : collect_inventory_lines(...)
+  engine -> host : проверяет пакеты, процессы,\nпорты, контейнеры, файловую систему
+  host --> engine : сырые признаки хоста
+  engine --> module : строки с разделителем ;
+  module --> role : stdout, lines, scan_time,\nchanged=false
+  role -> controlfs : пишет <inventory_hostname>.csv\n(delegate_to localhost)
+end
+
+playbook --> user : сбор инвентаризации завершен
+@enduml

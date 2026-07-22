@@ -1,0 +1,62 @@
+---
+# Каталог установки экспортера и вспомогательных Python-модулей.
+oss_inventory_exporter_install_dir: /opt/oss-inventory-exporter
+
+# Путь к исполняемому файлу экспортера на целевом хосте.
+oss_inventory_exporter_script_path: "{{ oss_inventory_exporter_install_dir }}/oss-inventory-exporter.py"
+
+# Каталог и файлы дискового кеша.
+oss_inventory_exporter_cache_dir: /var/lib/oss-inventory-exporter
+oss_inventory_exporter_cache_dir_mode: "0700"
+oss_inventory_exporter_cache_csv_path: "{{ oss_inventory_exporter_cache_dir }}/oss-inventory.csv"
+oss_inventory_exporter_cache_prom_path: "{{ oss_inventory_exporter_cache_dir }}/oss-inventory.prom"
+oss_inventory_exporter_state_json_path: "{{ oss_inventory_exporter_cache_dir }}/state.json"
+
+# Python-интерпретатор для systemd unit.
+oss_inventory_exporter_python: /usr/bin/python3
+
+# Systemd service.
+oss_inventory_exporter_service_name: oss-inventory-exporter
+oss_inventory_exporter_service_user: root
+oss_inventory_exporter_service_group: root
+oss_inventory_exporter_service_enabled: true
+oss_inventory_exporter_systemd_hardening: true
+oss_inventory_exporter_systemd_capability_bounding_set:
+  - CAP_DAC_READ_SEARCH
+oss_inventory_exporter_systemd_read_write_paths:
+  - "{{ oss_inventory_exporter_cache_dir }}"
+
+# HTTP/HTTPS listener.
+oss_inventory_exporter_bind_ip: "0.0.0.0"
+oss_inventory_exporter_port: 9118
+oss_inventory_exporter_scheme: http
+oss_inventory_exporter_tls_cert_file: ""
+oss_inventory_exporter_tls_key_file: ""
+oss_inventory_exporter_tls_cert_src: ""
+oss_inventory_exporter_tls_key_src: ""
+oss_inventory_exporter_tls_ca_src: []
+oss_inventory_exporter_tls_ca_dir: "{{ oss_inventory_exporter_install_dir }}/tls/ca"
+
+# Интервал сканирования в секундах. По умолчанию один раз в сутки.
+oss_inventory_exporter_scan_interval: 86400
+
+# Имена метрик должны совпадать с oss_csv_to_prom.py по умолчанию.
+oss_inventory_exporter_metric_name: oss_version_and_port
+oss_inventory_exporter_short_metric_name: oss_version
+
+# Параметры сканирования, аналогичные роли oss-inventory.
+oss_inventory_exporter_skip_containers: false
+oss_inventory_exporter_skip_filesystem: false
+oss_inventory_exporter_skip_port: false
+oss_inventory_exporter_scan_home: false
+oss_inventory_exporter_is: nd
+oss_inventory_exporter_env: nd
+oss_inventory_exporter_group: nd
+oss_inventory_exporter_nodename: "{{ inventory_hostname }}"
+oss_inventory_exporter_software: []
+
+# Уровень логирования Python: DEBUG, INFO, WARNING, ERROR.
+oss_inventory_exporter_log_level: INFO
+
+# Дополнительные аргументы командной строки, если нужно расширить запуск без правки роли.
+oss_inventory_exporter_extra_args: []

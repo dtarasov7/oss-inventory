@@ -1,0 +1,18 @@
+---
+- name: converge.yml - Converge oss-inventory role
+  hosts: all
+  gather_facts: false
+
+  vars:
+    oss_inventory_output_dir: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/oss-inventory-output"
+    oss_inventory_skip_containers: true
+    oss_inventory_skip_filesystem: true
+    oss_inventory_skip_port: true
+    oss_inventory_is: molecule
+    oss_inventory_env: test
+    oss_inventory_group: default
+    oss_inventory_software:
+      - python
+
+  roles:
+    - role: oss-inventory

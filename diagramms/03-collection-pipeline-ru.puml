@@ -1,0 +1,41 @@
+@startuml
+skinparam shadowing false
+title Pipeline сбора инвентаризации
+
+start
+:Сформировать список ПО\nиз аргументов или DEFAULT_SOFTWARE;
+:Создать состояние Inventory;
+:collect_packages();
+note right
+Читает вывод dpkg-query,
+rpm, apk или pacman.
+end note
+:collect_processes();
+note right
+Сначала читает /proc,
+затем использует ps aux.
+end note
+
+if (skip_port?) then (да)
+else (нет)
+  :collect_listeners();
+  note right
+  Сначала использует ss,
+  затем fallback через /proc/net.
+  end note
+endif
+
+if (skip_filesystem?) then (да)
+else (нет)
+  :collect_filesystem();
+  note right
+  Ищет бинарники через locate/find
+  по корням сканирования.
+  end note
+endif
+
+:Добавить синтетическую строку opsys;
+:Объединить, дедуплицировать и отсортировать\nInventory.output_rows();
+:Отформатировать строки с nodename, os,\ninformsys, env, group, scandate;
+stop
+@enduml
